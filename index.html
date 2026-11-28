@@ -1622,7 +1622,7 @@ function loginBoxHTML() {
    <button class="btn" data-a="lgswitch">保存されている進行状況に切り替える</button><button class="btn sub" style="margin-top:8px" data-a="lgcancel">やめる（いまのまま続ける）</button>`;
   if (NET.ready && (S.ln || (ACCT && ACCT.ln))) return `<p><b>ログイン済みです。</b>別の端末でも同じ${LG.google ? 'メールアドレスまたは Google ' : 'メールアドレス'}でログインすると、この進行状況の続きから遊べます。</p><p class="muted">別の端末でログインすると、それまで使っていた端末ではもう一度ログインが必要になります。</p>`;
   return `<p>${LG.google ? 'メールアドレスか Google' : 'メールアドレス'}でログインすると、機種を変えたりブラウザのデータを消したりしても、ログインするだけで進行状況を戻せます。ログインしなくても遊べます。</p>
-   <input class="codebox" id="lgmail" type="email" inputmode="email" autocomplete="email" placeholder="メールアドレス" value="${esc(LG.email)}" style="min-height:0;font:14px var(--sans);padding:9px">
+   <input class="codebox" id="lgmail" type="email" inputmode="email" autocomplete="email" placeholder="${L3('メールアドレス','邮箱地址','Email address')}" value="${esc(LG.email)}" style="min-height:0;font:14px var(--sans);padding:9px">
    <button class="btn sub" style="margin-top:8px" data-a="lgsend">${LG.busy ? '送信中…' : LG.sent ? 'メールをもう一度送る' : 'ログイン用のメールを送る'}</button>
    ${LG.sent ? `<p style="margin-top:10px">${esc(LG.email)} にメールを送りました。<b>メールのリンクをこのブラウザで開く</b>か、メールに番号が書かれている場合は下に入力してください。</p>
    <input class="codebox" id="lgcode" inputmode="numeric" autocomplete="one-time-code" placeholder="メールの番号" style="min-height:0;font:16px var(--sans);padding:9px;letter-spacing:.2em">
@@ -1843,7 +1843,7 @@ function viewInfo() {
    <p><b>ご利用について</b>：無料でお楽しみいただけます。課金・カードの売買・交換機能はありません。内容や仕様は予告なく変更することがあり、保存データを保証するものではありません。不具合による損害について、制作者は責任を負いません。</p>
   </div>
   <div class="box"><p><b>不具合・ご感想を送る</b></p><p class="muted">制作者に直接届きます（返信はできません。お返事が必要な場合は X の <b>@JohnnyJeon</b> へ）。1日5件まで。</p>
-   <textarea class="codebox" id="fbbody" maxlength="1000" placeholder="不具合・ご感想（1000字まで）" style="display:block">${esc(UI.fbbody || '')}</textarea>
+   <textarea class="codebox" id="fbbody" maxlength="1000" placeholder="${L3('不具合・ご感想（1000字まで）','故障反馈／感想（1000字以内）','Bugs or feedback (up to 1000 characters)')}" style="display:block">${esc(UI.fbbody || '')}</textarea>
    <button class="btn sub" data-a="fbsend" style="margin-top:8px">報告を送る</button></div>
   <button class="btn sub" data-a="reset">進行状況をリセット</button>
    <button class="btn sub" style="margin-top:8px;color:#a8321f" data-a="delacct">${UI.delArmed ? '本当に削除する（元に戻せません）' : 'アカウントを削除'}</button>`;
@@ -2106,7 +2106,7 @@ function render() {
   const tabs = [['pack', 'ホーム'], ['dex', '図鑑'], ['battle', '対戦'], ['team', '編成'], ['log', '自分']]
     .map(([k, l]) => `<button class="${k === 'battle' ? 'vs ' : ''}${UI.tab === k || (k === 'log' && me) ? 'on' : ''}" data-a="tab" data-k="${k}">${NAV_ICON[k] || ''}<span>${l}</span></button>`).join('');
   const seg = me ? `<div class="seg"><button class="${UI.tab === 'log' ? 'on' : ''}" data-a="tab" data-k="log">記録</button><button class="${UI.tab === 'info' ? 'on' : ''}" data-a="tab" data-k="info">設定・情報</button></div>` : '';
-  $('app').innerHTML = `<div class="proto">${PREVIEW ? 'プレビュー版・' : ''}公開テスト版（規則 ${RULES_VERSION}）</div>
+  $('app').innerHTML = `<div class="proto">${PREVIEW ? L3('プレビュー版・','预览版・','Preview · ') : ''}${L3('公開テスト版（規則 ','公开测试版（规则 ','Public test (rules ')}${RULES_VERSION}${L3('）','）',')')}</div>
   <header class="top"><div class="plq">${avEm()}<img class="pf" src="ui_plaque.webp" alt=""><div class="pn"><b>${esc(S.name || 'Chizukan')}</b><small>${S.name ? 'Chizukan' : 'チズカン'}</small></div></div><div class="pts"><span class="rankchip">${rankInfo(S.points).name}</span>対戦pt <b style="display:inline;font-size:16px">${S.points}</b><br>地図P <b style="display:inline;font-size:16px">${S.mp}</b><button class="mute" data-a="mute">${S.mute ? '🔇' : '🔊'}</button><button class="mute" data-a="bgm">${S.nobgm ? '♪×' : '♪'}</button></div></header>
   <main>${seg}${view}</main><nav class="tabs">${tabs}</nav>
   ${UI.tut != null ? tutHTML() : ''}${revealHTML()}${exchHTML()}${detailHTML()}${shareHTML()}<div id="ovb">${battleHTML()}</div>${UI.toast ? `<div class="toast">${esc(UI.toast)}</div>` : ''}`;
