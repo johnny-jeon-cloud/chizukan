@@ -1316,7 +1316,7 @@ function bossHTML() {
   const st = b.done ? (b.res === 1 ? '撃破済み' : '挑戦済み') : '未挑戦';
   return `<h2>今日の首領</h2><div class="box"><div class="row sp"><b>毎日入れ替わる強敵</b><span class="pill">${st}</span></div>
     <div class="grid" style="margin-top:8px">${cards.map(c => cardHTML(c, true)).join('')}</div>
-    <p class="muted" style="font-size:12px;margin:6px 0">日本時間の0時に入れ替わります。<b>1日1回</b>だけ挑戦でき、勝つと<b>+2パック・+10P</b>、負けても<b>+3P</b>。対戦ptは増減せず、1日の対戦回数にも数えません。途中で閉じても挑戦済みになります。</p>
+    <p class="muted" style="font-size:12px;margin:6px 0">${L3('日本時間の0時に入れ替わります。<b>1日1回</b>だけ挑戦でき、勝つと<b>+2パック・+10P</b>、負けても<b>+3P</b>。対戦ptは増減せず、1日の対戦回数にも数えません。途中で閉じても挑戦済みになります。', '每天日本时间 0 点更换。<b>每天只能挑战 1 次</b>，胜利得 <b>+2 包・+10P</b>，失败也有 <b>+3P</b>。不影响对战pt，也不计入每日对战次数。中途关闭也算已挑战。', 'Changes at 0:00 JST. You get <b>one try a day</b>: a win gives <b>+2 packs and +10P</b>, a loss still gives <b>+3P</b>. Battle pt doesn’t change and it doesn’t count toward daily battles. Closing mid-battle still uses your try.')}</p>
     <button class="btn" data-a="boss" ${b.done ? 'disabled' : ''}>${b.done ? '今日は挑戦済み' : '首領に挑む'}</button></div>`;
 }
 function challengeHTML() {
@@ -1327,9 +1327,9 @@ function challengeHTML() {
   else if (!L.lb.length) rows = '<p class="muted">まだ誰も載っていません。「自分」→「記録」で名前を登録すると、あなたのチームが載ります。</p>';
   else rows = L.lb.map(x => {
     const me = x.pub === S.pub, done = (S.ch.ids || []).includes(x.pub), ok = !me && !done && left > 0 && S.battlesToday < DAILY_BATTLES && teamOK();
-    return `<div class="row sp logline"><span>${x.rk}. <b>${esc(x.n)}</b> <span class="muted">${RANKS[rankIdx(x.pts)][1]}・${x.pts}pt</span></span>${me ? '<span class="pill">あなた</span>' : done ? '<span class="pill">挑戦済</span>' : `<button class="btn sm sub" data-a="challenge" data-k="${x.pub}" ${ok ? '' : 'disabled'}>挑戦</button>`}</div>`;
+    return `<div class="row sp logline"><span>${x.rk}. <b>${esc(x.n)}</b> <span class="muted">${rkName(RANKS[rankIdx(x.pts)][1])}・${x.pts}pt</span></span>${me ? '<span class="pill">あなた</span>' : done ? '<span class="pill">挑戦済</span>' : `<button class="btn sm sub" data-a="challenge" data-k="${x.pub}" ${ok ? '' : 'disabled'}>挑戦</button>`}</div>`;
   }).join('');
-  return `<h2>ランキングと挑戦</h2><div class="box"><p class="muted" style="font-size:12px;margin:0 0 6px">上位${20}人。相手が最後に編成した3枚と対戦します（相手は操作しません）。挑戦は1日${S.ch.max}回まで・同じ相手は1日1回・本日あと <b>${Math.max(0, left)}</b> 回。ptの増減は通常対戦と同じですが、ptが自分の半分未満の相手に勝っても+4ptです。${L && L.me ? `あなたは現在 <b>${L.me}位</b>。` : ''}</p>${rows}</div>`;
+  return `<h2>ランキングと挑戦</h2><div class="box"><p class="muted" style="font-size:12px;margin:0 0 6px">${L3(`上位${20}人。相手が最後に編成した3枚と対戦します（相手は操作しません）。挑戦は1日${S.ch.max}回まで・同じ相手は1日1回・本日あと <b>${Math.max(0, left)}</b> 回。ptの増減は通常対戦と同じですが、ptが自分の半分未満の相手に勝っても+4ptです。`, `前 ${20} 名。对战对方最后编成的 3 张卡（对方不操作）。挑战每天最多 ${S.ch.max} 次・同一对手每天 1 次・今天还剩 <b>${Math.max(0, left)}</b> 次。分数增减与普通对战相同，但战胜分数不到自己一半的对手只得 +4 分。`, `Top ${20}. You face the last team they set (they don't play). Up to ${S.ch.max} challenges a day, once per opponent; <b>${Math.max(0, left)}</b> left today. Points work as in normal battles, but beating someone with under half your points gives only +4.`)}${L && L.me ? L3(`あなたは現在 <b>${L.me}位</b>。`, `你目前排名第 <b>${L.me}</b> 位。`, ` You're currently <b>#${L.me}</b>.`) : ''}</p>${rows}</div>`;
 }
 
 // ---- シーズン／デイリークエスト／カード裏面／はじめてガイド ----
@@ -1427,13 +1427,13 @@ function guideHTML() {
 }
 function draftHTML() {
   const a = S.arena; if (!a) return '';
-  const tbl = a.table.map((r, i) => `${i}勝：${rewardText(r)}`).join('　');
+  const tbl = a.table.map((r, i) => `${L3(`${i}勝：`, `${i}胜：`, `${i} ${i === 1 ? 'win' : 'wins'}: `)}${rewardText(r)}`).join('　');
   let body;
-  if (a.active && a.offer) body = `<p style="margin:0 0 6px"><b>${a.picks.length + 1} / 3 枚目</b>：1枚選んでください（持っていないカードも使えます）</p><div class="grid">${a.offer.map((id, i) => `<div data-a="apick" data-k="${i}" style="cursor:pointer">${cardHTML(BY_ID[id], true)}<button class="btn sm" style="width:100%;margin-top:4px" data-a="apick" data-k="${i}">選ぶ</button></div>`).join('')}</div>${a.picks.length ? `<p class="muted" style="font-size:12px;margin:8px 0 0">選択済み：${a.picks.map(i => esc(BY_ID[i].name)).join('・')}</p>` : ''}`;
-  else if (a.active) body = `<div class="row sp"><b>闘技場チーム</b><span class="pill">${a.w}勝 ${a.l}敗</span></div><div class="grid" style="margin-top:8px">${a.picks.map(i => cardHTML(BY_ID[i], true)).join('')}</div><button class="btn" style="margin-top:8px" data-a="afight">闘技場で戦う</button>`;
-  else if (a.today) body = `<p style="margin:0">今日の闘技場は終了：<b>${a.w}勝 ${a.l}敗</b>${a.reward ? '　' + rewardText(a.reward) : ''}</p>`;
+  if (a.active && a.offer) body = `<p style="margin:0 0 6px"><b>${L3(`${a.picks.length + 1} / 3 枚目`, `第 ${a.picks.length + 1} / 3 张`, `Pick ${a.picks.length + 1} of 3`)}</b>：1枚選んでください（持っていないカードも使えます）</p><div class="grid">${a.offer.map((id, i) => `<div data-a="apick" data-k="${i}" style="cursor:pointer">${cardHTML(BY_ID[id], true)}<button class="btn sm" style="width:100%;margin-top:4px" data-a="apick" data-k="${i}">選ぶ</button></div>`).join('')}</div>${a.picks.length ? `<p class="muted" style="font-size:12px;margin:8px 0 0">選択済み：${a.picks.map(i => esc(cN(BY_ID[i]))).join(L3('・', '・', ', '))}</p>` : ''}`;
+  else if (a.active) body = `<div class="row sp"><b>闘技場チーム</b><span class="pill">${L3(`${a.w}勝 ${a.l}敗`, `${a.w}胜 ${a.l}负`, `${a.w}W ${a.l}L`)}</span></div><div class="grid" style="margin-top:8px">${a.picks.map(i => cardHTML(BY_ID[i], true)).join('')}</div><button class="btn" style="margin-top:8px" data-a="afight">闘技場で戦う</button>`;
+  else if (a.today) body = `<p style="margin:0">${L3('今日の闘技場は終了：', '今天的竞技场已结束：', 'Today\'s Arena is over: ')}<b>${L3(`${a.w}勝 ${a.l}敗`, `${a.w}胜 ${a.l}负`, `${a.w}W ${a.l}L`)}</b>${a.reward ? '　' + rewardText(a.reward) : ''}</p>`;
   else body = `<button class="btn" data-a="astart">闘技場に入る（無料・1日1回）</button>`;
-  return `<h2>闘技場</h2><div class="box"><p class="muted" style="font-size:12px;margin:0 0 8px">3択から1枚ずつ、3枚を選んで即席チームを作ります。${a.maxW}勝または${a.maxL}敗で終了。対戦ptと1日の回数には数えません。途中で閉じると1敗です。<br>${tbl}</p>${body}</div>`;
+  return `<h2>闘技場</h2><div class="box"><p class="muted" style="font-size:12px;margin:0 0 8px">${L3(`3択から1枚ずつ、3枚を選んで即席チームを作ります。${a.maxW}勝または${a.maxL}敗で終了。対戦ptと1日の回数には数えません。途中で閉じると1敗です。`, `从 3 选 1 中各选 1 张，共 3 张组成临时队伍。${a.maxW} 胜或 ${a.maxL} 负即结束。不计入对战pt和每日次数。中途关闭算 1 负。`, `Draft 3 cards, one from each set of three, to build a temporary team. The run ends at ${a.maxW} wins or ${a.maxL} losses. It doesn't count toward battle pt or daily limits. Closing mid-battle counts as a loss.`)}<br>${tbl}</p>${body}</div>`;
 }
 function brawlHTML() {
   const b = S.brawl; if (!b || !BRAWLS[b.rule]) return '';
@@ -1714,7 +1714,7 @@ function seasonHTML() {
     <div style="font-size:11px;opacity:.85">${k.next !== null ? rkNext(k.next - S.points, k.nextName) : L3('最高ランクに到達', '已达最高段位', 'Top rank reached')}</div>
     <div style="font-size:11px;opacity:.85;margin-top:2px">${seasonLine()}</div>
     <div style="font-size:11px;opacity:.85;margin-top:2px">${trackLine()}</div>
-    <div class="st"><span>今日の対戦 <b>${left}</b>/${DAILY_BATTLES}</span><span>図鑑 <b>${Math.round(own / CARDS.length * 100)}%</b></span><span>${L3('戦績', '战绩', 'Record')} <b>${st.w}</b>${L3('勝', '胜', 'W ')}${st.l}${L3('敗', '负', 'L')}${tot ? L3('（', '（', ' (') + Math.round(st.w / tot * 100) + L3('%）', '%）', '%)') : ''}</span></div>
+    <div class="st"><span>${L3('今日の残り対戦', '今日剩余对战', 'Battles left today')} <b>${left}</b>/${DAILY_BATTLES}</span><span>図鑑 <b>${Math.round(own / CARDS.length * 100)}%</b></span><span>${L3('戦績', '战绩', 'Record')} <b>${st.w}</b>${L3('勝', '胜', 'W ')}${st.l}${L3('敗', '负', 'L')}${tot ? L3('（', '（', ' (') + Math.round(st.w / tot * 100) + L3('%）', '%）', '%)') : ''}</span></div>
     <button class="btn sm" style="margin-top:10px;width:100%" data-a="tab" data-k="${S.packs > 0 || !teamOK() ? (teamOK() ? 'battle' : 'team') : 'battle'}">${teamOK() ? (left > 0 ? '対戦へ' : '本日の対戦は終了') : '編成して対戦を始める'}</button></div>`;
 }
 function viewPack() {
@@ -1742,7 +1742,7 @@ function viewPack() {
     ${taskRow('対戦を3回行う', t.battles >= 3, t.c2, 'c2', Math.min(t.battles, 3) + ' / 3')}
   </div>
   ${questHTML()}
-  <p class="muted">${S.stats.packs}パック開封・${Object.keys(S.owned).length}/${CARDS.length}種を所持。排出率は「情報」で公開しています。<br>${pickupLine()}</p>`;
+  <p class="muted">${L3(`${S.stats.packs}パック開封・${Object.keys(S.owned).length}/${CARDS.length}種を所持。排出率は「情報」で公開しています。`, `已开 ${S.stats.packs} 包・拥有 ${Object.keys(S.owned).length}/${CARDS.length} 种。出货率公开在「信息」中。`, `${S.stats.packs} ${S.stats.packs === 1 ? 'pack' : 'packs'} opened, ${Object.keys(S.owned).length}/${CARDS.length} cards owned. Drop rates are listed in “Info”.`)}<br>${pickupLine()}</p>`;
 }
 function nextGetText() { return nextGrantText(); }
 function viewDex() {
