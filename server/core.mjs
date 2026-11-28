@@ -137,9 +137,9 @@ export function trackTick(S) {
   while (S.track.lv < lv) { S.track.lv++; const r = trackReward(S.track.lv); S.packs += r.packs; S.mp += r.mp; out.push({ lv: S.track.lv, packs: r.packs, mp: r.mp }); }
   return out;
 }
-// ---- 向導 ----
+// ---- 案内人 ----
 export function setGuide(S, id) {
-  id = String(id || ""); if (id && !E.GUIDES[id]) fail("bad_guide", "不明な向導です");
+  id = String(id || ""); if (id && !E.GUIDES[id]) fail("bad_guide", "不明な案内人です");
   S.guide = id; return {};
 }
 // ---- 闘技場（1日1回・3枚をドラフトして 3勝 or 2敗まで） ----
@@ -370,7 +370,7 @@ export function runBattle(A, B, seed, plan, opt) {
 
 export function battleFinish(S, now, plan, order) {
   const p = S.pending; if (!p) fail("no_battle", "進行中の対戦がありません");
-  // 先鋒の選び直し: order は [0,1,2] の並べ替え。向導の前列・後列はこの並びで決まる
+  // 先鋒の選び直し: order は [0,1,2] の並べ替え。案内人の前列・後列はこの並びで決まる
   if (Array.isArray(order) && order.length === 3 && order.slice().sort().join() === "0,1,2") p.A = order.map(i => p.A[i]);
   const pa = cleanPlan(plan), res = runBattle(p.A, p.B, p.seed, pa, { g: p.g, rule: p.rule }), mode = p.mode || "n";
   S.pending = null;

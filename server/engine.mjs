@@ -12,7 +12,7 @@ const KW_LIST = ["shield", "pierce", "rattle", "triumph"];
 const KW_JP = { shield: "聖盾", pierce: "貫通", rattle: "遺言", triumph: "凱旋", sturdy: "堅守", keen: "鋭利", spite: "意地", cheer: "鼓舞" };
 // 軽い特技（N/R）: 堅守=最初の被弾を30%軽減／鋭利=相手DEFの軽減が0.5→0.4／意地=撃破時に相手へATK×0.25の固定ダメージ／鼓舞=撃破後HPを6%回復
 const KW_LIGHT = ["sturdy", "keen", "spite", "cheer"];
-const KW_DESC = { shield: "最初に受けるダメージを1回無効にする", pierce: "相手のDEFによる軽減が半分になる", rattle: "撃破されたとき、相手にATK×0.6の固定ダメージ", triumph: "相手を撃破したとき最大HPの15%回復", sturdy: "最初に受けるダメージを1回だけ30%軽減", keen: "相手のDEFによる軽減が少し減る（0.5→0.4）", spite: "撃破されたとき、相手にATK×0.25の固定ダメージ", cheer: "相手を撃破したとき最大HPの6%回復" };
+const KW_DESC = { shield: "最初に受けるダメージを1回無効にする", pierce: "相手のDEFを35%として計算する", rattle: "撃破されたとき、相手にATK×0.6の固定ダメージ", triumph: "相手を撃破したとき最大HPの15%回復", sturdy: "最初に受けるダメージを1回だけ30%軽減", keen: "相手のDEFを70%として計算する", spite: "撃破されたとき、相手にATK×0.25の固定ダメージ", cheer: "相手を撃破したとき最大HPの6%回復" };
 // 奥義（SR/SSR・1枚につき1試合1回。スキル回数とは別枠・1回合に1つ）: 属性ごとに1つ
 const ULT = { "海洋": "wave", "山岳": "wall", "都市": "feast", "歴史": "legacy" };
 const ULT_JP = { wave: "大波", wall: "鉄壁", feast: "祝祭", legacy: "悠久" };
@@ -168,7 +168,7 @@ function battleCore(A, B, roll, hpMult = HP_MULT, cap = MAX_ROUNDS, plans = {}) 
   const res = Math.abs(fa - fb) < 1e-12 ? 0 : (fa > fb ? 1 : -1);
   return { rounds: cap, how: "t10", res, ha, hb, maxA, maxB, fa, fb, log, ua, ub };
 }
-// 向導（チームに1人。自分側だけに効く）
+// 案内人（チームに1人。自分側だけに効く）
 const GUIDES = { sea: ["航海士", "前列のATK+8%"], city: ["建築家", "全員のDEF+10%"], mount: ["登山家", "全員のHP+6%"], hist: ["語り部", "後列のATK+10%・HP+10%"] };
 function applyGuide(cards, g) {
   if (!GUIDES[g]) return cards;
@@ -193,7 +193,7 @@ function applyRule(cards, rule) {
     return o;
   });
 }
-// 対戦前の補正をまとめて適用: 地域連携 → 向導（自分側のみ）→ 乱闘ルール（両側）
+// 対戦前の補正をまとめて適用: 地域連携 → 案内人（自分側のみ）→ 乱闘ルール（両側）
 function prepTeams(A, B, opt) {
   opt = opt || {};
   let a = applyGuide(applySynergy(A), opt.g), b = applySynergy(B);
