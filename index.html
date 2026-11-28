@@ -1654,6 +1654,8 @@ const LANGS = { ja: '日本語', zh: '中文', en: 'English' };
 const LKEY = 'chizukan_lang_v1';
 let LANG = 'ja';
 function L3(ja, zh, en) { return LANG === 'zh' ? zh : LANG === 'en' ? en : ja; }
+function rkName(n) { if (LANG === 'ja') return n; const k = LANG === 'zh' ? 1 : 2; const r = I18N_EXM.get(n) || I18N_SUB.find(x => x[0] === n); return r ? r[k] : n; }
+function rkNext(pt, n) { return L3(`あと ${pt}pt で ${n}`, `还差 ${pt}pt 升到 ${rkName(n)}`, `${pt} pts to ${rkName(n)}`); }
 function rndLabel(n) { return L3('第' + n + 'ラウンド', '第' + n + '回合', 'Round ' + n); }
 try { const l = localStorage.getItem(LKEY); if (LANGS[l]) LANG = l; } catch (e) {}
 const I18N_EX = [["図鑑", "图鉴", "Dex"], ["編成", "编队", "Team"], ["対戦", "对战", "Battle"], ["記録", "记录", "Log"], ["情報", "信息", "Info"], ["旅人", "旅人", "Traveler"], ["名人", "名人", "Master"], ["伝説", "传说", "Legend"], ["戦績", "战绩", "Record"], ["勝", "胜", "W"], ["敗", "败", "L"], ["レア", "稀有度", "Rarity"], ["属性", "属性", "Attr"], ["状態", "状态", "Status"], ["並び", "排序", "Sort"], ["番号", "编号", "No."], ["総合", "综合", "Total"], ["所持", "已拥有", "Owned"], ["全", "全部", "All"], ["海洋", "海洋", "Sea"], ["都市", "都市", "City"], ["山岳", "山岳", "Mountain"], ["歴史", "历史", "History"], ["日本", "日本", "Japan"], ["韓国", "韩国", "Korea"], ["中国", "中国", "China"], ["台湾", "台湾", "Taiwan"], ["名所", "名胜", "Sight"], ["線画", "线描", "Line"], ["水墨", "水墨", "Ink"], ["前列", "前排", "Front"], ["中列", "中排", "Middle"], ["後列", "后排", "Back"], ["なし", "无", "none"], ["再生", "再生", "Regen"], ["中断", "中断", "aborted"], ["ラウンド", "回合", "rounds"], ["上位", "前", "Top "], ["位。", "位。", "."], ["挑戦", "挑战", "Challenge"], ["登録", "登记", "Save"], ["実績", "成就", "Achievements"], ["達成", "达成", "Done"], ["言語", "语言", "Language"], ["特性", "特性", "Traits"], ["先手", "先手", "First strike"], ["不動", "不动", "Steadfast"], ["繁栄", "繁荣", "Boom"], ["交代", "交代", "Swap"], ["防御", "防御", "Guard"], ["強攻", "强攻", "Rush"], ["有利", "有利", "Advantage"], ["不利", "不利", "Disadvantage"], ["ログ", "日志", "Log"], ["速度", "速度", "Speed"], ["勝利", "胜利", "Victory"], ["敗北", "失败", "Defeat"], ["」：", "」：", "”: "], ["獲得", "获得", "obtained"], ["次へ", "下一步", "Next"], ["枚。", "张。", "cards. "], ["特技", "特技", "Skill"], ["聖盾", "圣盾", "Shield"], ["貫通", "贯通", "Pierce"], ["遺言", "遗言", "Last Words"], ["凱旋", "凯旋", "Triumph"], ["標準", "标准", "Default"], ["桜", "樱", "Sakura"], ["藍", "靛", "Indigo"], ["金箔", "金箔", "Gold leaf"], ["朱印", "朱印", "Red seal"], ["夜景", "夜景", "Night view"], ["世界", "世界", "World"], ["進む", "前往", "Go"], ["練習", "练习", "Practice"], ["案内人", "向导", "Guide"], ["枚目", "张", "pick"], ["選ぶ", "选择", "Pick"], ["堅守", "坚守", "Sturdy"], ["鋭利", "锐利", "Keen"], ["意地", "骨气", "Spite"], ["鼓舞", "鼓舞", "Cheer"], ["共有", "分享", "Share"], ["解除", "解除", "Remove"], ["互角", "均势", "Even"], ["自分", "我的", "Me"], ["任務", "任务", "Tasks"], ["ボス", "首领", "Boss"], ["乱闘", "乱斗", "Brawl"], ["提灯", "灯笼", "Lantern"], ["鳥居", "鸟居", "Torii"], ["お城", "城堡", "Castle"], ["王冠", "王冠", "Crown"], ["奥義", "奥义", "Ultimate"], ["大波", "巨浪", "Great Wave"], ["鉄壁", "铁壁", "Iron Wall"], ["祝祭", "庆典", "Festival"], ["悠久", "悠久", "Legacy"], ["リプレイ", "回放", "Replay"]];
@@ -1672,7 +1674,8 @@ function trStr(s) {
 }
 // 部分置換でつながった英文のすき間・全角記号を直す（英語表示のときだけ）
 function enFix(t) {
-  t = t.replace(/([a-z]{2})(\d)/g, '$1 $2').replace(/(\d)(?!(?:st|nd|rd|th)\b)([a-z]{2})/g, '$1 $2')
+  t = t.replace(/(\d+)戦\s*(\d+)勝/g, '$1 games, $2W').replace(/(\d+)勝\s*(\d+)敗(?:\s*(\d+)分)?/g, (m, w, l, d) => `${w}W ${l}L` + (d !== undefined ? ` ${d}D` : '')).replace(/Packs\+(\d+)/g, '+$1 pack')
+    .replace(/([a-z]{2})(\d)/g, '$1 $2').replace(/(\d)(?!(?:st|nd|rd|th)\b)([a-z]{2})/g, '$1 $2')
     .replace(/([a-z)]\.)([A-Z])/g, '$1 $2').replace(/([a-z0-9])\(/g, '$1 (').replace(/([A-Za-z])= /g, '$1 = ')
     .replace(/ \/([A-Z])/g, ' / $1').replace(/areprovisional/g, 'are provisional').replace(/, Note your/g, ', note your');
   if (!/[\u3041-\u30fa\u30fc\u4e00-\u9fff]/.test(t)) t = t.replace(/（/g, ' (').replace(/）/g, ')').replace(/、/g, ', ').replace(/。/g, '. ').replace(/：/g, ': ').replace(/・/g, ', ').replace(/ {2,}/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')').replace(/ ([.,:])/g, '$1');
@@ -1699,7 +1702,7 @@ function seasonHTML() {
   const k = rankInfo(S.points), left = DAILY_BATTLES - S.battlesToday, own = Object.keys(S.owned).length, st = S.stats, tot = st.w + st.l + st.d;
   return `<div class="season"><div class="r1"><span class="rk">${k.name}</span><span style="font-size:12px">対戦pt <b style="font:700 16px var(--serif)">${S.points}</b></span></div>
     <div class="bar"><i style="width:${k.pct}%"></i></div>
-    <div style="font-size:11px;opacity:.85">${k.next !== null ? `あと ${k.next - S.points}pt で ${k.nextName}` : '最高ランクに到達'}</div>
+    <div style="font-size:11px;opacity:.85">${k.next !== null ? rkNext(k.next - S.points, k.nextName) : '最高ランクに到達'}</div>
     <div style="font-size:11px;opacity:.85;margin-top:2px">${seasonLine()}</div>
     <div style="font-size:11px;opacity:.85;margin-top:2px">${trackLine()}</div>
     <div class="st"><span>今日の対戦 <b>${left}</b>/${DAILY_BATTLES}</span><span>図鑑 <b>${Math.round(own / CARDS.length * 100)}%</b></span><span>戦績 <b>${st.w}</b>勝${st.l}敗${tot ? `（${Math.round(st.w / tot * 100)}%）` : ''}</span></div>
@@ -1938,7 +1941,7 @@ function benchHTML(side, cards, hp, act) {
 function rankHTML(b) {
   const k = rankInfo(b.p0 + b.pts), up = b.rk1 > b.rk0, dn = b.rk1 < b.rk0;
   return `${up ? `<div class="rkb up">ランクアップ！ ${RANKS[b.rk0][1]} → ${RANKS[b.rk1][1]}</div>` : dn ? `<div class="rkb dn">ランクダウン ${RANKS[b.rk0][1]} → ${RANKS[b.rk1][1]}</div>` : ''}
-    <div style="font-size:12px;opacity:.85">${k.name}${k.next !== null ? `　あと ${k.next - (b.p0 + b.pts)}pt で ${k.nextName}` : '　最高ランク'}</div><div class="rkbar"><i style="width:${k.pct}%"></i></div>`;
+    <div style="font-size:12px;opacity:.85">${k.name}${k.next !== null ? '　' + rkNext(k.next - (b.p0 + b.pts), k.nextName) : '　最高ランク'}</div><div class="rkbar"><i style="width:${k.pct}%"></i></div>`;
 }
 function resultSound(b) { const r = b.res.res; if (r === 1) { SFX.win(); setTimeout(confetti, 200); } else if (r === -1) SFX.lose(); else SFX.draw(); if (!b.replay && b.rk1 !== b.rk0) setTimeout(() => SFX.rank(b.rk1 > b.rk0), 900); }
 function resultHTML(b) {
