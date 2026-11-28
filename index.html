@@ -622,7 +622,7 @@ h3{color:#f3d98a}
 <div id="app"></div>
 <script>
 // Chizukan 戦闘エンジン（規則 v0.7 候補）。HP×1・最大8回合・スキル（交代／防御／強攻）。
-const RULES_VERSION = "v1.3";
+const RULES_VERSION = "v1.4";
 const HP_MULT = 1;
 const MAX_ROUNDS = 8;
 const SKILL_USES = 3;
@@ -687,9 +687,13 @@ function makeRoller(seed) {
 }
 // スキル: swap=控えの生存カードと入れ替え（その回合から交代後が戦う）／guard=受けるダメージ×0.5／rush=与ダメ×1.5・受ダメ×1.25
 // 各陣営は合計 SKILL_USES 回まで・1回合1つ。
+const DEF_K = 60;
+let OLD_DMG = false;
 function firstAlive(h, except) { for (let i = 0; i < h.length; i++) if (i !== except && h[i] > 0) return i; return -1; }
 function calcDmg(a, b, roll, mine, theirs) {
-  let d = a.atk * attrMult(a.attr, b.attr) * roll - (kwOf(a) === "pierce" ? 0.25 : kwOf(a) === "keen" ? 0.4 : 0.5) * b.def;
+  // v1.4: DEF は割合で軽減（ATK×60/(60+DEF)）。v1.3 までの引き算式は古い記録の再生用に残す
+  let d = OLD_DMG ? a.atk * attrMult(a.attr, b.attr) * roll - (kwOf(a) === "pierce" ? 0.25 : kwOf(a) === "keen" ? 0.4 : 0.5) * b.def
+    : a.atk * attrMult(a.attr, b.attr) * roll * DEF_K / (DEF_K + (kwOf(a) === "pierce" ? 0.35 : kwOf(a) === "keen" ? 0.7 : 1) * b.def);
   if (traitOf(a) === "boom") d *= 1.08;
   if (traitOf(b) === "stand") d *= 0.85;
   if (mine === "rush") d *= 1.5;
@@ -723,6 +727,10 @@ function autoAct(side, ours, theirs, hOurs, hTheirs, i, j, used, maxOurs, ultFre
 }
 // plans: {a:[...], b:[...]}。配列の要素: "swap"|"guard"|"rush"|null|"auto"。配列より後ろは null（plan が "auto" 文字列なら全回合 auto）。
 function battle(A, B, roll, hpMult = HP_MULT, cap = MAX_ROUNDS, plans = {}) {
+  OLD_DMG = !!(plans && plans.od);
+  try { return battleCore(A, B, roll, hpMult, cap, plans); } finally { OLD_DMG = false; }
+}
+function battleCore(A, B, roll, hpMult = HP_MULT, cap = MAX_ROUNDS, plans = {}) {
   const ha = A.map(c => c.hp * hpMult), hb = B.map(c => c.hp * hpMult);
   const mxA = ha.slice(), mxB = hb.slice();
   const maxA = ha.reduce((s, x) => s + x, 0), maxB = hb.reduce((s, x) => s + x, 0);
@@ -1170,11 +1178,11 @@ function rankInfo(p) { const i = rankIdx(p), cur = RANKS[i], nx = RANKS[i + 1]; 
 
 /* ---------- 対戦 ---------- */
 function teamOK() { return S.team.length === 3 && S.team.every(id => S.owned[id]); }
-function planOf(b, full) { return { a: b.replayPlan || b.plan.a, b: 'auto', nu: b.nu }; }
+function planOf(b, full) { return { a: b.replayPlan || b.plan.a, b: 'auto', nu: b.nu, od: b.od }; }
 function bteam(b) { if (!b.cT) b.cT = prepTeams(b.A.map(i => BY_ID[i]), b.B.map(i => BY_ID[i]), { g: b.g, rule: b.rule }); return b.cT; }
 function calcRes(b, cap) { return battle(bteam(b).A, bteam(b).B, makeRoller(b.seed), HP_MULT, cap, planOf(b)); }
 function startBattle(replay, mode, pub) {
-  if (replay) return beginBattle({ A: replay.A, B: replay.B, seed: replay.seed, name: replay.name || 'CPU', replay, g: replay.g, rule: replay.rule, nu: !!(replay.rv && replay.rv < 'v1.3') });
+  if (replay) return beginBattle({ A: replay.A, B: replay.B, seed: replay.seed, name: replay.name || 'CPU', replay, g: replay.g, rule: replay.rule, nu: !!(replay.rv && replay.rv < 'v1.3'), od: !!(replay.rv && replay.rv < 'v1.4') });
   tick();
   if (mode !== 'arena' && !teamOK()) return;
   if (mode === 'boss') { if (S.boss.done) return; } else if (mode === 'prac' || mode === 'arena' || mode === 'brawl' || mode === 'fr') { } else if (S.battlesToday >= DAILY_BATTLES) return;
@@ -1182,7 +1190,7 @@ function startBattle(replay, mode, pub) {
 }
 function beginBattle(o) {
   const replay = o.replay;
-  const b = UI.battle = { A: o.A, B: o.B, seed: o.seed, plan: { a: [] }, step: 0, pts: 0, dup: false, name: o.name, mode: o.mode || 'n', g: o.g || null, rule: o.rule || null, replay: !!replay, nu: !!o.nu, done: false, vs: true, live: !replay, choosing: false, off: 0, rk0: 0, rk1: 0, p0: 0, ready: false };
+  const b = UI.battle = { A: o.A, B: o.B, seed: o.seed, plan: { a: [] }, step: 0, pts: 0, dup: false, name: o.name, mode: o.mode || 'n', g: o.g || null, rule: o.rule || null, replay: !!replay, nu: !!o.nu, od: !!o.od, done: false, vs: true, live: !replay, choosing: false, off: 0, rk0: 0, rk1: 0, p0: 0, ready: false };
   if (replay) { b.replayPlan = replay.pa && replay.pa.length ? replay.pa : null; b.res = calcRes(b, MAX_ROUNDS); }
   else b.res = { log: [], rounds: 0 };
   clearBT();

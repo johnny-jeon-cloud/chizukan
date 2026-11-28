@@ -23,7 +23,7 @@ assert.throws(() => C.battleStart(F, now, rand, { boss: true }), e => e.code ===
 C.battleStart(F, now + 24 * 3600e3, rand, { boss: true });
 // 挑戦: 自分以外のチーム・1日3回・同じ相手は1日1回・低ポイント相手は+4
 const H = mk(); H.points = 100;
-const tgt = (pub, pts) => ({ pub, name: "テスト", team: [10, 20, 30], points: pts });
+const tgt = (pub, pts) => ({ pub, name: "テスト", team: [25, 85, 95], points: pts });  // v1.4: 強い相手だと200戦で1勝もできないことがあるため弱いチームに
 assert.throws(() => C.battleStart(H, now, rand, { ch: { pub: "x", name: "a", team: [1, 2], points: 0 } }), e => e.code === "bad_target");
 let wins = 0, lowChecked = false;
 for (let i = 0; i < 200 && !lowChecked; i++) {

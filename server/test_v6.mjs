@@ -2,10 +2,11 @@ import * as C from "./core.mjs"; import * as E from "./engine.mjs"; import asser
 const card = o => Object.assign({ id: 1, rar: "N", attr: "都市", area: "日本", atk: 50, hp: 60, def: 20, kw: null }, o), fixed = () => 1;
 // 堅守: 1回だけ30%軽減
 let r = E.battle([card({ atk: 50, hp: 500 })], [card({ kw: "sturdy", atk: 10, hp: 500 })], fixed, 1, 2, {});
-assert.equal(r.log[0].da, E.roundHalfEven(40 * 0.7)); assert.equal(r.log[0].gdB, true); assert.equal(r.log[1].da, 40); assert.equal(r.log[1].gdB, false);
+// v1.4: 50×60/(60+20)=37.5→38
+assert.equal(r.log[0].da, E.roundHalfEven(38 * 0.7)); assert.equal(r.log[0].gdB, true); assert.equal(r.log[1].da, 38); assert.equal(r.log[1].gdB, false);
 // 鋭利
 const d = kw => E.battle([card({ atk: 60, kw })], [card({ def: 60, hp: 500 })], fixed, 1, 1, {}).log[0].da;
-assert.equal(d(null), 30); assert.equal(d("keen"), 36); assert.equal(d("pierce"), 45);
+assert.equal(d(null), 30); assert.equal(d("keen"), 35); assert.equal(d("pierce"), 44);  // v1.4 割合式
 // 意地
 r = E.battle([card({ kw: "spite", atk: 40, hp: 5, def: 0 }), card({ hp: 100 })], [card({ atk: 90, hp: 200 })], fixed, 1, 1, {});
 assert.equal(r.log[0].drA, 10);

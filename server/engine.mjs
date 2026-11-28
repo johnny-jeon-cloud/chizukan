@@ -1,5 +1,5 @@
 // Chizukan 戦闘エンジン（規則 v0.7 候補）。HP×1・最大8回合・スキル（交代／防御／強攻）。
-const RULES_VERSION = "v1.3";
+const RULES_VERSION = "v1.4";
 const HP_MULT = 1;
 const MAX_ROUNDS = 8;
 const SKILL_USES = 3;
@@ -64,9 +64,13 @@ function makeRoller(seed) {
 }
 // スキル: swap=控えの生存カードと入れ替え（その回合から交代後が戦う）／guard=受けるダメージ×0.5／rush=与ダメ×1.5・受ダメ×1.25
 // 各陣営は合計 SKILL_USES 回まで・1回合1つ。
+const DEF_K = 60;
+let OLD_DMG = false;
 function firstAlive(h, except) { for (let i = 0; i < h.length; i++) if (i !== except && h[i] > 0) return i; return -1; }
 function calcDmg(a, b, roll, mine, theirs) {
-  let d = a.atk * attrMult(a.attr, b.attr) * roll - (kwOf(a) === "pierce" ? 0.25 : kwOf(a) === "keen" ? 0.4 : 0.5) * b.def;
+  // v1.4: DEF は割合で軽減（ATK×60/(60+DEF)）。v1.3 までの引き算式は古い記録の再生用に残す
+  let d = OLD_DMG ? a.atk * attrMult(a.attr, b.attr) * roll - (kwOf(a) === "pierce" ? 0.25 : kwOf(a) === "keen" ? 0.4 : 0.5) * b.def
+    : a.atk * attrMult(a.attr, b.attr) * roll * DEF_K / (DEF_K + (kwOf(a) === "pierce" ? 0.35 : kwOf(a) === "keen" ? 0.7 : 1) * b.def);
   if (traitOf(a) === "boom") d *= 1.08;
   if (traitOf(b) === "stand") d *= 0.85;
   if (mine === "rush") d *= 1.5;
@@ -100,6 +104,10 @@ function autoAct(side, ours, theirs, hOurs, hTheirs, i, j, used, maxOurs, ultFre
 }
 // plans: {a:[...], b:[...]}。配列の要素: "swap"|"guard"|"rush"|null|"auto"。配列より後ろは null（plan が "auto" 文字列なら全回合 auto）。
 function battle(A, B, roll, hpMult = HP_MULT, cap = MAX_ROUNDS, plans = {}) {
+  OLD_DMG = !!(plans && plans.od);
+  try { return battleCore(A, B, roll, hpMult, cap, plans); } finally { OLD_DMG = false; }
+}
+function battleCore(A, B, roll, hpMult = HP_MULT, cap = MAX_ROUNDS, plans = {}) {
   const ha = A.map(c => c.hp * hpMult), hb = B.map(c => c.hp * hpMult);
   const mxA = ha.slice(), mxB = hb.slice();
   const maxA = ha.reduce((s, x) => s + x, 0), maxB = hb.reduce((s, x) => s + x, 0);
