@@ -1181,7 +1181,7 @@ function sparks(host, n, o) {
   const w = document.createElement('div'); w.className = 'spk'; w.innerHTML = h; host.appendChild(w); setTimeout(() => w.remove(), 1000);
 }
 const RCOL = { N: '#dfe6ee', R: '#6fb3e8', SR: '#ffd15c', SSR: '#fff0a0' }, RN = { N: 12, R: 20, SR: 30, SSR: 48 };
-function ultCut(c, me) { const u = ultOf(c); if (!u) return; const d = document.createElement('div'); d.className = 'cutin ult ' + (me ? 'me' : 'op'); d.innerHTML = `<b>${ULT_JP[u]}</b><span>${me ? '' : '相手の'}奥義・${esc(c.name)}</span>`; document.body.appendChild(d); setTimeout(() => d.remove(), 1100); SFX.chime(me ? 5 : 3); SFX.tone(110, .6, 'sawtooth', .1, 440); sparks($('stg'), 30, { col: me ? '#ffe9a0' : '#ff9a7a', r: 160 }); }
+function ultCut(c, me) { const u = ultOf(c); if (!u) return; const d = document.createElement('div'); d.className = 'cutin ult ' + (me ? 'me' : 'op'); d.innerHTML = `<b>${aN(ULT_JP[u])}</b><span>${me ? L3('奥義・', '奥义・', 'Ultimate · ') : L3('相手の奥義・', '对手的奥义・', 'Foe\'s ultimate · ')}${esc(cN(c))}</span>`; document.body.appendChild(d); setTimeout(() => d.remove(), 1100); SFX.chime(me ? 5 : 3); SFX.tone(110, .6, 'sawtooth', .1, 440); sparks($('stg'), 30, { col: me ? '#ffe9a0' : '#ff9a7a', r: 160 }); }
 function cutin(r) { if (document.querySelector('.cutin')) return; const d = document.createElement('div'); d.className = 'cutin ' + r; d.innerHTML = `<b>${r}</b><span>${r === 'SSR' ? '大当たり！' : 'レア獲得'}</span>`; document.body.appendChild(d); setTimeout(() => d.remove(), 1500); }
 function confetti() { const h = document.querySelector('.resov'); if (!h) return; const C = ['#ffd15c', '#e86f5c', '#6fb3e8', '#8fd19e', '#fff3c4']; let x = ''; for (let i = 0; i < 40; i++) x += `<i style="left:${(Math.random() * 100).toFixed(0)}%;background:${C[i % 5]};animation-delay:${(Math.random() * 1.2).toFixed(2)}s;animation-duration:${(1.8 + Math.random() * 1.4).toFixed(1)}s"></i>`; const w = document.createElement('div'); w.className = 'cfx'; w.innerHTML = x; h.prepend(w); setTimeout(() => w.remove(), 4200); }
 const RANKS = [[0, '見習い'], [20, '旅人'], [50, '探訪者'], [100, '案内人'], [180, '地図師'], [300, '名人'], [500, '伝説']];
@@ -2014,7 +2014,7 @@ function showSkills() {
   const canSwap = s.ha.some((h, i) => i !== s.ia && h > 0);
   const btn = (k, nm, ds, dis) => `<button class="sk ${k}" data-a="skl" data-k="${k}" ${dis ? 'disabled' : ''}><b>${nm}</b><small>${ds}</small></button>`;
   const ut = ultOf(a), uu = ut && ultUsedA(b, s.ia);
-  const ultBtn = ut ? `<button class="sk ult" data-a="skl" data-k="ult" ${uu ? 'disabled' : ''}><b>${L3(`奥義「${ULT_JP[ut]}」`, `奥义「${aN(ULT_JP[ut])}」`, `Ultimate: ${aN(ULT_JP[ut])}`)}</b><small>${uu ? '使用済み' : ULT_DESC[ut] + '・1試合1回'}</small></button>` : '';
+  const ultBtn = ut && !uu ? `<button class="sk ult" data-a="skl" data-k="ult" ${uu ? 'disabled' : ''}><b>${L3(`奥義「${ULT_JP[ut]}」`, `奥义「${aN(ULT_JP[ut])}」`, `Ultimate: ${aN(ULT_JP[ut])}`)}</b><small>${uu ? '使用済み' : ULT_DESC[ut] + '・1試合1回'}</small></button>` : '';
   el.innerHTML = ultBtn + `<div class="skh"><span>${rndLabel(b.step + 1)}　${esc(cN(a))}${L3('（', '（', ' (')}${aN(a.attr)}${L3('）', '）', ')')} vs ${esc(cN(o))}${L3('（', '（', ' (')}${aN(o.attr)}${L3('）', '）', ')')}${m > 1 ? `<em class="u">${L3('有利', '有利', 'Adv.')}×1.25</em>` : m < 1 ? `<em class="d">${L3('不利', '不利', 'Weak')}×0.8</em>` : ''}</span><span>スキル残り ${left}</span></div>
   <div class="skr">${btn('none', 'そのまま', '通常攻撃', false)}${btn('swap', '交代', '控えと入れ替え', left <= 0 || !canSwap)}${btn('guard', '防御', '受けるダメージ×0.5', left <= 0)}${btn('rush', '強攻', '与×1.5／受×1.25', left <= 0)}</div>`;
 }
