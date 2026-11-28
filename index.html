@@ -1449,7 +1449,7 @@ function questHTML() {
   const rows = q.list.map(x => `<div class="row sp" style="padding:6px 0;border-bottom:1px dashed var(--line)"><div>${QUEST_TXT[x.id] || x.id}<div class="muted">${x.prog} / ${x.goal}　報酬：地図P +${x.mp}</div></div>
     ${x.claimed ? '<span class="pill">受取済</span>' : `<button class="btn sm" data-a="qclaim" data-k="${x.id}" ${x.prog >= x.goal ? '' : 'disabled'}>受け取る</button>`}</div>`).join('');
   return `<h2>デイリークエスト <span class="muted" style="font:400 13px var(--sans)">${done} / ${q.list.length}</span></h2><div class="box">${rows}
-    <p class="muted" style="font-size:12px;margin:8px 0 0">${all ? '🎁 3つ達成！ボーナスのパックを受け取り済みです。' : `3つすべて達成すると、ボーナスで <b>パック+${q.bonus}</b>。`}</p></div>`;
+    <p class="muted" style="font-size:12px;margin:8px 0 0">${all ? '🎁 3つ達成！ボーナスのパックを受け取り済みです。' : `3つすべて達成すると、ボーナスで <b>パック+${q.bonus}</b>${L3('。', '。', '.')}`}</p></div>`;
 }
 const BACKS_DEF = [['default', '標準', null], ['sakura', '桜', 'dex_25'], ['indigo', '藍', 'win_10'], ['gold', '金箔', 'dex_50'], ['seal', '朱印', 'boss_win'], ['night', '夜景', 'rank_300'], ['world', '世界', 'dex_100']];
 const AV_DEF = [['default', '標準', null, ''],
@@ -1705,7 +1705,7 @@ function seasonHTML() {
     <div style="font-size:11px;opacity:.85">${k.next !== null ? rkNext(k.next - S.points, k.nextName) : '最高ランクに到達'}</div>
     <div style="font-size:11px;opacity:.85;margin-top:2px">${seasonLine()}</div>
     <div style="font-size:11px;opacity:.85;margin-top:2px">${trackLine()}</div>
-    <div class="st"><span>今日の対戦 <b>${left}</b>/${DAILY_BATTLES}</span><span>図鑑 <b>${Math.round(own / CARDS.length * 100)}%</b></span><span>戦績 <b>${st.w}</b>勝${st.l}敗${tot ? `（${Math.round(st.w / tot * 100)}%）` : ''}</span></div>
+    <div class="st"><span>今日の対戦 <b>${left}</b>/${DAILY_BATTLES}</span><span>図鑑 <b>${Math.round(own / CARDS.length * 100)}%</b></span><span>${L3('戦績', '战绩', 'Record')} <b>${st.w}</b>${L3('勝', '胜', 'W ')}${st.l}${L3('敗', '负', 'L')}${tot ? L3('（', '（', ' (') + Math.round(st.w / tot * 100) + L3('%）', '%）', '%)') : ''}</span></div>
     <button class="btn sm" style="margin-top:10px;width:100%" data-a="tab" data-k="${S.packs > 0 || !teamOK() ? (teamOK() ? 'battle' : 'team') : 'battle'}">${teamOK() ? (left > 0 ? '対戦へ' : '本日の対戦は終了') : '編成して対戦を始める'}</button></div>`;
 }
 function viewPack() {
