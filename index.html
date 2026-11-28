@@ -508,6 +508,11 @@ table.t th{font-weight:600;color:var(--ink2)}
 .packart.gold.bk-default{filter:drop-shadow(0 0 10px #fff2a8) drop-shadow(0 0 22px rgba(255,200,60,1)) drop-shadow(0 6px 8px rgba(0,0,0,.45))}
 .packart.bk-default .pk-in svg,.packart.bk-default .pk-in b,.packart.bk-default .pk-in small{display:none}
 .stg .ac{width:min(34vw,13.6vh)}
+/* 対戦盤：場のカードは残りの高さに合わせて縮める（控えの列に重ならない） */
+.stg .arena{display:grid;grid-template-rows:minmax(0,1fr) 30px minmax(0,1fr);justify-items:center;align-items:center;padding:4px 0}
+.stg .arena .mid{height:30px}
+.stg .ac{height:100%;width:auto;aspect-ratio:360/628;max-width:min(34vw,170px);display:flex;flex-direction:column;justify-content:center;min-height:0}
+.stg .ac .acc{width:100%}
 
 /* --- 画面の枠組み：木と金のヘッダー・下部ナビ・ホームの机（v21） --- */
 .proto{background:#140c06;color:#c9b98f}
@@ -1235,7 +1240,9 @@ function showResult(b) {
 
 /* ---------- 画面 ---------- */
 const UI = { auto: (() => { try { return localStorage.getItem('czk_auto') === '1'; } catch (e) { return false; } })(), bspeed: 1, bt: [], tab: 'pack', filter: '全', exch: null, detail: null, reveal: null, pick: null, battle: null, timer: null, toast: '' };
-function toast(m) { UI.toast = m; render(); setTimeout(() => { if (UI.toast === m) { UI.toast = ''; render(); } }, 2200); }
+function toastEl(m) { document.querySelectorAll('.toast').forEach(e => e.remove()); if (!m) return; const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; (document.getElementById('app') || document.body).appendChild(d); trNode(d); }
+// quiet=true：画面全体を描き直さずに出す（実績など、操作と関係なく出るもの）
+function toast(m, quiet) { UI.toast = m; if (quiet) toastEl(m); else render(); setTimeout(() => { if (UI.toast === m) { UI.toast = ''; toastEl(''); } }, 2200); }
 /* ---------- 追加機能：実績・旅・首領・挑戦・共有 ---------- */
 const SITE_URL = 'https://chizukan-game.vercel.app/';
 const ownN = () => Object.keys(S.owned).length;
@@ -1273,8 +1280,8 @@ function notifyAch(list) { (list || []).forEach(x => { if (ACH_BY[x.id]) UI.achq
 function flushAch() {
   if (UI.battle || UI.reveal || UI.toast || !UI.achq.length || !NET.ready) return;
   const x = UI.achq.shift(), a = ACH_BY[x.id];
-  if (x.lv) { toast(`⭐ 報酬トラック Lv${x.lv}！ ${rewardText(x.r)}`); SFX.chime && SFX.chime(3); return; }
-  toast(`🏆 実績「${a[1]}」解除！ ${rewardText(x.r)}`); SFX.chime && SFX.chime(3);
+  if (x.lv) { toast(`⭐ 報酬トラック Lv${x.lv}！ ${rewardText(x.r)}`, true); SFX.chime && SFX.chime(3); return; }
+  toast(`🏆 実績「${a[1]}」解除！ ${rewardText(x.r)}`, true); SFX.chime && SFX.chime(3);
 }
 setInterval(flushAch, 1200);
 
@@ -1721,7 +1728,7 @@ function viewPack() {
     <div class="packart bk-default ${S.back && S.back !== 'default' ? 'bk-' + S.back : ''} ${nextGold ? 'gold' : ''}" data-a="open"><div class="pk-in">${BACK_SVG}<b>${nextGold ? 'GOLD PACK' : 'CHIZUKAN'}</b><small>${nextGold ? 'SR以上 確定' : '地図鑑パック'}</small></div></div>
     <button class="btn gbtn" data-a="open" ${S.packs > 0 ? '' : 'disabled'}>${S.packs > 0 ? 'パックを開ける' : 'パック待ち…'}</button>
     <div class="pips">${pips}</div>
-    <div class="muted" style="text-align:center">${S.packs}/${STOCK_CAP}　${nextGetText()}</div>
+    <div class="muted" id="grantcd" style="text-align:center">${S.packs}/${STOCK_CAP}　${nextGetText()}</div>
   </div>
   <div class="box"><div class="row sp"><span>${nextGold ? '<b style="color:var(--red)">次は金パック！</b>' : `金パックまであと <b>${toGold}</b> パック`}</span><span class="muted">${GOLD_N}パックごとにSR以上確定</span></div>
     <div class="pity" style="margin-top:6px"><i style="width:${S.pity / (GOLD_N - 1) * 100}%"></i></div></div>
@@ -2257,7 +2264,13 @@ applyLang();
 try { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 document.addEventListener('visibilitychange', () => { if (document.hidden) SFX.bgmStop(); else SFX.bgmStart(); if (!document.hidden && NET.ready && !NET.busy && !UI.battle && !UI.reveal) refresh(); });
-setInterval(() => { if (UI.tab === 'pack' && !UI.reveal && !UI.detail && !UI.battle) render(); }, 30000);
+setInterval(() => {
+  if (UI.tab !== 'pack' || UI.reveal || UI.detail || UI.battle || !NET.ready || document.hidden) return;
+  const el = $('grantcd'); if (!el) return;
+  const before = S.packs; tick();
+  if (S.packs !== before) { render(); return; }
+  el.textContent = trStr(`${S.packs}/${STOCK_CAP}　${nextGetText()}`);
+}, 1000);
 </script>
 </body>
 </html>
