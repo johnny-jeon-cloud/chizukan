@@ -389,7 +389,7 @@ table.t th{font-weight:600;color:var(--ink2)}
 .stg .sk b{font-size:15px;letter-spacing:.1em}.stg .sk small{font:500 9px/1.2 var(--sans);opacity:.8;text-align:center}
 .stg .sk.none{border-color:#7e8a98}.stg .sk.swap b{color:#8fd0ff}.stg .sk.guard b{color:#8fe3b4}.stg .sk.rush b{color:#ff9a7a}
 .stg .sk:active{transform:scale(.95)}.stg .sk:disabled{opacity:.3;cursor:default}
-.stg .chgb{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:12;background:linear-gradient(#f6d77a,#d9a52c);color:#2a2218;font:900 17px var(--serif);padding:5px 16px 4px;border-radius:14px;letter-spacing:.2em;white-space:nowrap;text-align:center;box-shadow:0 3px 14px rgba(0,0,0,.6),0 0 22px rgba(255,214,102,.9);animation:chgb 1.3s both;pointer-events:none}
+.stg .chgb{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:12;background:linear-gradient(#f6d77a,#d9a52c);color:#2a2218;font:900 17px var(--serif);padding:5px 16px 4px;border-radius:14px;letter-spacing:.2em;white-space:nowrap;width:max-content;text-align:center;box-shadow:0 3px 14px rgba(0,0,0,.6),0 0 22px rgba(255,214,102,.9);animation:chgb 1.3s both;pointer-events:none}
 .stg .chgb small{display:block;font:700 10px var(--sans);letter-spacing:.1em;margin-top:1px}
 .stg .chgb.sw{background:linear-gradient(#bfe6ff,#4aa3da);box-shadow:0 3px 14px rgba(0,0,0,.6),0 0 22px rgba(120,200,255,.95)}
 @keyframes chgb{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.18)}30%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
@@ -1711,7 +1711,7 @@ function seasonHTML() {
   const k = rankInfo(S.points), left = DAILY_BATTLES - S.battlesToday, own = Object.keys(S.owned).length, st = S.stats, tot = st.w + st.l + st.d;
   return `<div class="season"><div class="r1"><span class="rk">${k.name}</span><span style="font-size:12px">対戦pt <b style="font:700 16px var(--serif)">${S.points}</b></span></div>
     <div class="bar"><i style="width:${k.pct}%"></i></div>
-    <div style="font-size:11px;opacity:.85">${k.next !== null ? rkNext(k.next - S.points, k.nextName) : '最高ランクに到達'}</div>
+    <div style="font-size:11px;opacity:.85">${k.next !== null ? rkNext(k.next - S.points, k.nextName) : L3('最高ランクに到達', '已达最高段位', 'Top rank reached')}</div>
     <div style="font-size:11px;opacity:.85;margin-top:2px">${seasonLine()}</div>
     <div style="font-size:11px;opacity:.85;margin-top:2px">${trackLine()}</div>
     <div class="st"><span>今日の対戦 <b>${left}</b>/${DAILY_BATTLES}</span><span>図鑑 <b>${Math.round(own / CARDS.length * 100)}%</b></span><span>${L3('戦績', '战绩', 'Record')} <b>${st.w}</b>${L3('勝', '胜', 'W ')}${st.l}${L3('敗', '负', 'L')}${tot ? L3('（', '（', ' (') + Math.round(st.w / tot * 100) + L3('%）', '%）', '%)') : ''}</span></div>
@@ -1949,8 +1949,8 @@ function benchHTML(side, cards, hp, act) {
 }
 function rankHTML(b) {
   const k = rankInfo(b.p0 + b.pts), up = b.rk1 > b.rk0, dn = b.rk1 < b.rk0;
-  return `${up ? `<div class="rkb up">ランクアップ！ ${RANKS[b.rk0][1]} → ${RANKS[b.rk1][1]}</div>` : dn ? `<div class="rkb dn">ランクダウン ${RANKS[b.rk0][1]} → ${RANKS[b.rk1][1]}</div>` : ''}
-    <div style="font-size:12px;opacity:.85">${k.name}${k.next !== null ? '　' + rkNext(k.next - (b.p0 + b.pts), k.nextName) : '　最高ランク'}</div><div class="rkbar"><i style="width:${k.pct}%"></i></div>`;
+  return `${up ? `<div class="rkb up">${L3('ランクアップ！', '段位提升！', 'Rank up!')} ${rkName(RANKS[b.rk0][1])} → ${rkName(RANKS[b.rk1][1])}</div>` : dn ? `<div class="rkb dn">${L3('ランクダウン', '段位下降', 'Rank down')} ${rkName(RANKS[b.rk0][1])} → ${rkName(RANKS[b.rk1][1])}</div>` : ''}
+    <div style="font-size:12px;opacity:.85">${rkName(k.name)}${k.next !== null ? '　' + rkNext(k.next - (b.p0 + b.pts), k.nextName) : '　' + L3('最高ランク', '最高段位', 'Top rank')}</div><div class="rkbar"><i style="width:${k.pct}%"></i></div>`;
 }
 function resultSound(b) { const r = b.res.res; if (r === 1) { SFX.win(); setTimeout(confetti, 200); } else if (r === -1) SFX.lose(); else SFX.draw(); if (!b.replay && b.rk1 !== b.rk0) setTimeout(() => SFX.rank(b.rk1 > b.rk0), 900); }
 function resultHTML(b) {
