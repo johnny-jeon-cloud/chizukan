@@ -17,7 +17,7 @@ export const CFG = {
   PICKUP: 0.25, AREA_ORDER: ["日本", "韓国", "中国", "台湾", "東南アジア"],
 };
 const JST = 9 * 3600e3;
-const SKILLS = new Set(["swap", "guard", "rush", "auto"]);
+const SKILLS = new Set(["swap", "guard", "rush", "ult", "auto"]);
 
 export const CARDS = CARD_ROWS.map(r => ({ id: r[0], rar: r[1], attr: r[2], area: r[3], atk: r[4], hp: r[5], def: r[6], kw: E.kwFor(r[0], r[1]) }));
 export const BY_ID = Object.fromEntries(CARDS.map(c => [c.id, c]));

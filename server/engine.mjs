@@ -1,5 +1,5 @@
 // Chizukan 戦闘エンジン（規則 v0.7 候補）。HP×1・最大8回合・スキル（交代／防御／強攻）。
-const RULES_VERSION = "v1.2";
+const RULES_VERSION = "v1.3";
 const HP_MULT = 1;
 const MAX_ROUNDS = 8;
 const SKILL_USES = 3;
@@ -13,6 +13,11 @@ const KW_JP = { shield: "聖盾", pierce: "貫通", rattle: "遺言", triumph: "
 // 軽い特技（N/R）: 堅守=最初の被弾を30%軽減／鋭利=相手DEFの軽減が0.5→0.4／意地=撃破時に相手へATK×0.25の固定ダメージ／鼓舞=撃破後HPを6%回復
 const KW_LIGHT = ["sturdy", "keen", "spite", "cheer"];
 const KW_DESC = { shield: "最初に受けるダメージを1回無効にする", pierce: "相手のDEFによる軽減が半分になる", rattle: "撃破されたとき、相手にATK×0.6の固定ダメージ", triumph: "相手を撃破したとき最大HPの15%回復", sturdy: "最初に受けるダメージを1回だけ30%軽減", keen: "相手のDEFによる軽減が少し減る（0.5→0.4）", spite: "撃破されたとき、相手にATK×0.25の固定ダメージ", cheer: "相手を撃破したとき最大HPの6%回復" };
+// 奥義（SR/SSR・1枚につき1試合1回。スキル回数とは別枠・1回合に1つ）: 属性ごとに1つ
+const ULT = { "海洋": "wave", "山岳": "wall", "都市": "feast", "歴史": "legacy" };
+const ULT_JP = { wave: "大波", wall: "鉄壁", feast: "祝祭", legacy: "悠久" };
+const ULT_DESC = { wave: "この回合、与えるダメージ×2", wall: "この回合、受けるダメージ×0.1", feast: "攻撃のあと、最大HPの30%回復", legacy: "与えるダメージ×1.4、与えた分の半分を回復" };
+function ultOf(c) { return c.rar === "SR" || c.rar === "SSR" ? ULT[c.attr] || null : null; }
 function kwFor(id, rar) { return rar === "SR" || rar === "SSR" ? KW_LIST[(id * 7 + 3) % 4] : KW_LIGHT[(id * 5 + 1) % 4]; }
 function kwOf(c) { return c.kw || null; }
 function traitOf(c) { return c.rar && c.rar !== "N" ? TRAIT[c.attr] || null : null; }
@@ -65,19 +70,28 @@ function calcDmg(a, b, roll, mine, theirs) {
   if (traitOf(a) === "boom") d *= 1.08;
   if (traitOf(b) === "stand") d *= 0.85;
   if (mine === "rush") d *= 1.5;
+  if (mine === "ult") { const u = ultOf(a); if (u === "wave") d *= 2; else if (u === "legacy") d *= 1.4; }
+  if (theirs === "ult" && ultOf(b) === "wall") d *= 0.1;
   if (theirs === "guard") d *= 0.5;
   if (theirs === "rush") d *= 1.25;
   return Math.max(1, roundHalfEven(d));
 }
 // 自動方針（AI／スキップ時）。状態だけで決まるので再現可能。
-function autoAct(side, ours, theirs, hOurs, hTheirs, i, j, used, maxOurs) {
-  if (used >= SKILL_USES) return null;
+function autoAct(side, ours, theirs, hOurs, hTheirs, i, j, used, maxOurs, ultFree) {
   const a = ours[i], b = theirs[j];
   const m = attrMult(a.attr, b.attr);
-  if (m < 1) {
+  if (used < SKILL_USES && m < 1) {
     const k = firstAlive(hOurs, i);
     if (k >= 0 && attrMult(ours[k].attr, b.attr) > 1) return "swap";
   }
+  if (ultFree) {
+    const u = ultOf(a), tk = calcDmg(b, a, 1, null, null), nm = calcDmg(a, b, 1, null, null);
+    if (u === "wave" && hTheirs[j] > nm) return "ult";
+    if (u === "wall" && tk >= hOurs[i] * 0.35) return "ult";
+    if (u === "feast" && hOurs[i] <= maxOurs[i] * 0.65 && tk < hOurs[i]) return "ult";
+    if (u === "legacy" && hOurs[i] <= maxOurs[i] * 0.8 && tk < hOurs[i]) return "ult";
+  }
+  if (used >= SKILL_USES) return null;
   const dealt = calcDmg(a, b, 1, "rush", null);
   if (dealt >= hTheirs[j] && calcDmg(a, b, 1, null, null) < hTheirs[j]) return "rush";
   const taken = calcDmg(b, a, 1, null, null);
@@ -91,19 +105,20 @@ function battle(A, B, roll, hpMult = HP_MULT, cap = MAX_ROUNDS, plans = {}) {
   const maxA = ha.reduce((s, x) => s + x, 0), maxB = hb.reduce((s, x) => s + x, 0);
   const shA = A.map(c => kwOf(c) !== "shield"), shB = B.map(c => kwOf(c) !== "shield");   // true=聖盾なし／使用済み
   const stA = A.map(c => kwOf(c) !== "sturdy"), stB = B.map(c => kwOf(c) !== "sturdy");   // true=堅守なし／使用済み
+  const uA = A.map(() => false), uB = B.map(() => false), noUlt = !!plans.nu;   // 奥義の使用済み
   let ia = 0, ib = 0, ua = 0, ub = 0;
   const log = [];
   const pick = (pl, r) => pl === "auto" ? "auto" : (pl && pl[r - 1]) || null;
   for (let r = 1; r <= cap; r++) {
     let sa = pick(plans.a, r), sb = pick(plans.b, r);
-    if (sa === "auto") sa = autoAct("a", A, B, ha, hb, ia, ib, ua, mxA);
-    if (sb === "auto") sb = autoAct("b", B, A, hb, ha, ib, ia, ub, mxB);
+    if (sa === "auto") sa = autoAct("a", A, B, ha, hb, ia, ib, ua, mxA, !noUlt && !!ultOf(A[ia]) && !uA[ia]);
+    if (sb === "auto") sb = autoAct("b", B, A, hb, ha, ib, ia, ub, mxB, !noUlt && !!ultOf(B[ib]) && !uB[ib]);
     const fromA = ia, fromB = ib;
-    if (sa && ua >= SKILL_USES) sa = null;
-    if (sb && ub >= SKILL_USES) sb = null;
+    if (sa === "ult") { if (noUlt || !ultOf(A[ia]) || uA[ia]) sa = null; else uA[ia] = true; } else if (sa && ua >= SKILL_USES) sa = null;
+    if (sb === "ult") { if (noUlt || !ultOf(B[ib]) || uB[ib]) sb = null; else uB[ib] = true; } else if (sb && ub >= SKILL_USES) sb = null;
     if (sa === "swap") { const k = firstAlive(ha, ia); if (k < 0) sa = null; else ia = k; }
     if (sb === "swap") { const k = firstAlive(hb, ib); if (k < 0) sb = null; else ib = k; }
-    if (sa) ua++; if (sb) ub++;
+    if (sa && sa !== "ult") ua++; if (sb && sb !== "ult") ub++;
     const a = A[ia], b = B[ib];
     const da = calcDmg(a, b, roll(), sa, sb);
     const db = calcDmg(b, a, roll(), sb, sa);
@@ -118,6 +133,9 @@ function battle(A, B, roll, hpMult = HP_MULT, cap = MAX_ROUNDS, plans = {}) {
     let reA = 0, reB = 0;
     if (traitOf(a) === "regen" && ha[ia] > 0) { const nh = Math.min(mxA[ia], ha[ia] + Math.max(1, Math.round(mxA[ia] * 0.08))); reA = nh - ha[ia]; ha[ia] = nh; }
     if (traitOf(b) === "regen" && hb[ib] > 0) { const nh = Math.min(mxB[ib], hb[ib] + Math.max(1, Math.round(mxB[ib] * 0.08))); reB = nh - hb[ib]; hb[ib] = nh; }
+    let uhA = 0, uhB = 0;
+    const uheal = (c, act, h, mx, i, dealt) => { if (act !== "ult" || h[i] <= 0) return 0; const u = ultOf(c), n = u === "feast" ? Math.max(1, roundHalfEven(mx[i] * 0.3)) : u === "legacy" ? roundHalfEven(dealt * 0.5) : 0; const nh = Math.min(mx[i], h[i] + n), g = nh - h[i]; h[i] = nh; return g; };
+    uhA = uheal(a, sa, ha, mxA, ia, daa); uhB = uheal(b, sb, hb, mxB, ib, dbb);
     // 遺言（相手が生きている場合のみ・連鎖しない）／凱旋
     const rf = c => kwOf(c) === "rattle" ? 0.6 : kwOf(c) === "spite" ? 0.25 : 0, tf = c => kwOf(c) === "triumph" ? 0.15 : kwOf(c) === "cheer" ? 0.06 : 0;
     const rA = killA && !killB && rf(a) ? Math.max(1, roundHalfEven(a.atk * rf(a))) : 0;
@@ -126,7 +144,7 @@ function battle(A, B, roll, hpMult = HP_MULT, cap = MAX_ROUNDS, plans = {}) {
     if (rB) { drB = rB; ha[ia] -= rB; }
     if (killB && ha[ia] > 0 && tf(a)) { const nh = Math.min(mxA[ia], ha[ia] + Math.max(1, roundHalfEven(mxA[ia] * tf(a)))); tvA = nh - ha[ia]; ha[ia] = nh; }
     if (killA && hb[ib] > 0 && tf(b)) { const nh = Math.min(mxB[ib], hb[ib] + Math.max(1, roundHalfEven(mxB[ib] * tf(b)))); tvB = nh - hb[ib]; hb[ib] = nh; }
-    const entry = { fk, reA, reB, gdA, gdB, blkA, blkB, drA, drB, tvA, tvB, round: r, ia, ib, fromA, fromB, actA: sa, actB: sb, da: daa, db: dbb, aAttr: attrMult(a.attr, b.attr), bAttr: attrMult(b.attr, a.attr), koA: false, koB: false };
+    const entry = { uhA, uhB, fk, reA, reB, gdA, gdB, blkA, blkB, drA, drB, tvA, tvB, round: r, ia, ib, fromA, fromB, actA: sa, actB: sb, da: daa, db: dbb, aAttr: attrMult(a.attr, b.attr), bAttr: attrMult(b.attr, a.attr), koA: false, koB: false };
     if (hb[ib] <= 0) { const k = firstAlive(hb, -1); if (k >= 0) { ib = k; } entry.koB = true; }
     if (ha[ia] <= 0) { const k = firstAlive(ha, -1); if (k >= 0) { ia = k; } entry.koA = true; }
     entry.nia = ia; entry.nib = ib;
@@ -175,4 +193,4 @@ function prepTeams(A, B, opt) {
   return { A: a, B: b };
 }
 function teamPower(T) { return T.reduce((s, c) => s + c.atk + c.hp + c.def, 0); }
-export { KW_LIGHT, GUIDES, BRAWLS, BRAWL_LIST, applyGuide, applyRule, prepTeams, kwFor, kwOf, KW_JP, KW_DESC, applySynergy, synText, traitOf, TRAIT_JP, TRAIT_DESC, battle, makeRoller, mulberry32, roundHalfEven, attrMult, teamPower, HP_MULT, MAX_ROUNDS, RULES_VERSION, SKILL_USES };
+export { ultOf, ULT_JP, ULT_DESC, KW_LIGHT, GUIDES, BRAWLS, BRAWL_LIST, applyGuide, applyRule, prepTeams, kwFor, kwOf, KW_JP, KW_DESC, applySynergy, synText, traitOf, TRAIT_JP, TRAIT_DESC, battle, makeRoller, mulberry32, roundHalfEven, attrMult, teamPower, HP_MULT, MAX_ROUNDS, RULES_VERSION, SKILL_USES };
