@@ -1522,6 +1522,14 @@ function wrapText(ctx, text, x, y, maxW, lh, maxLines) {
   }
   if (line) { ctx.fillText(line, x, y); y += lh; } return y;
 }
+const AREA_AC = { '日本': 'jp', '韓国': 'kr', '中国': 'cn', '台湾': 'tw', '東南アジア': 'sea' };
+// 共有画像用：N/R のシルエットを単体の SVG にする（ページ側の CSS とフィルタを中に持たせる）
+function nrSVGURL(c, w, h) {
+  const body = ART[c.id] ? ART[c.id]() : genericArt(c), fx = ['ink', 'bleed'].map(id => { const e = document.getElementById(id); return e ? e.outerHTML : ''; }).join('');
+  const css = '.m,.m2{stroke-linejoin:round}.m{fill:#201c19;fill-opacity:.84;stroke:#201c19;stroke-width:.35}.m2{fill:#f4ecd8;fill-opacity:.9;stroke:#201c19;stroke-width:.55}.l{stroke:#201c19;stroke-width:.42;fill:none}.a{fill:#c2392a;stroke:none;fill-opacity:.9}.r{fill:#c2392a;opacity:.5}.f{fill:#3b352f;fill-opacity:.62;stroke:none}.g{fill:#201c19;opacity:.14}.gr,.ct{display:none}';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice"><style>${css}</style><defs>${fx}</defs><g filter="url(#bleed)" opacity=".3">${body}</g><g filter="url(#ink)">${body}</g></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
 function loadImg(src) { return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
 async function drawShareCanvas(c) {
   const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
@@ -1531,9 +1539,11 @@ async function drawShareCanvas(c) {
   // 図版エリア（写真があれば写真、なければ属性色の地に羅針盤）
   const ax = 90, ay = 90, aw = W - 180, ah = 640;
   g.fillStyle = ac; g.globalAlpha = .18; g.fillRect(ax, ay, aw, ah); g.globalAlpha = 1;
-  const no = String(c.id).padStart(2, '0'); let photo = null;
-  if (PHOTOS.indexOf(c.id) >= 0) photo = await loadImg('cards/card_' + no + '.jpg');
-  if (photo) { const s = Math.max(aw / photo.width, ah / photo.height), pw = photo.width * s, ph = photo.height * s; g.save(); g.beginPath(); g.rect(ax, ay, aw, ah); g.clip(); g.drawImage(photo, ax + (aw - pw) / 2, ay + (ah - ph) / 2, pw, ph); g.restore(); }
+  const no = String(c.id).padStart(2, '0'); let photo = null, sil = null;
+  // SR/SSR は専用の彩墨イラスト、N/R は地域の背景＋墨のシルエット（図鑑のカードと同じ絵）
+  if (ART_IMG.has(c.id)) photo = await loadImg(`art/card_${String(c.id).padStart(3, '0')}.webp${ART_V[c.id] ? '?v=' + ART_V[c.id] : ''}`);
+  else { photo = await loadImg(`art/bg_${AREA_AC[c.area] || 'jp'}.webp`); if (photo) sil = await loadImg(nrSVGURL(c, aw, ah)); }
+  if (photo) { const s = Math.max(aw / photo.width, ah / photo.height), pw = photo.width * s, ph = photo.height * s; g.save(); g.beginPath(); g.rect(ax, ay, aw, ah); g.clip(); g.drawImage(photo, ax + (aw - pw) / 2, ay + (ah - ph) / 2, pw, ph); if (sil) g.drawImage(sil, ax, ay, aw, ah); g.restore(); }
   else { g.strokeStyle = ac; g.lineWidth = 3; const cx = W / 2, cy = ay + ah / 2; [250, 170, 90, 30].forEach(r => { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); }); g.beginPath(); [[0, -270, 0, 270], [-270, 0, 270, 0]].forEach(l => { g.moveTo(cx + l[0], cy + l[1]); g.lineTo(cx + l[2], cy + l[3]); }); g.stroke(); g.fillStyle = '#c43d2a'; g.beginPath(); g.arc(cx, cy, 14, 0, 7); g.fill(); }
   g.strokeStyle = '#1d2a38'; g.lineWidth = 3; g.strokeRect(ax, ay, aw, ah);
   // レア度・番号
