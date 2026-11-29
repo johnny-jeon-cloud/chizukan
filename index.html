@@ -948,6 +948,8 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 /* ---------- 手描きイラスト（試作5枚） ---------- */
 /* ---------- カード図版（古地図・標本図版）---------- */
 // 彩墨の専用イラスト（SR/SSR）は art/card_XXX.webp。N/R は地域の背景＋シルエット
+// 描き直した絵は ?v= を上げる（画像は端末にキャッシュされるため）
+const ART_V = {19: 2, 218: 2};
 const ART_IMG = new Set([1,2,6,7,9,10,12,13,19,20,23,30,42,44,45,82,83,84,87,110,111,112,113,114,148,149,168,169,170,171,172,179,193,194,200,202,203,214,215,216,217,218]);
 const PHOTOS = [];
 const EN = {1:'TŌKYŌ',2:'KYŌTO',3:'ŌSAKA',4:'HIROSHIMA',5:'SAPPORO',6:'KIYOMIZU-DERA',7:'KINKAKU-JI',8:'FUSHIMI INARI',9:'HIMEJI CASTLE',10:'ITSUKUSHIMA',11:'SENSŌ-JI',12:'GENBAKU DOME',13:'SEOUL',14:'BUSAN',15:'GYEONGJU',16:'GYEONGBOKGUNG',17:'CHANGDEOKGUNG',18:'BULGUKSA',19:'BEIJING',20:'SHANGHAI',21:"XI'AN",22:'CHENGDU',23:'FORBIDDEN CITY',24:'TERRACOTTA ARMY',25:'BADALING',26:'TAIPEI',27:'TAINAN',28:'KAOHSIUNG',29:'NATIONAL PALACE MUSEUM',30:'TAIPEI 101'};
@@ -1115,7 +1117,7 @@ function cardHTML(c, mini) {
   return `<div class="card ${c.rar} ar-${ac}${mini ? ' mini' : ''}${foil}" data-attr="${c.attr}">
   <div class="bgp"></div><div class="fr"></div><div class="fr2"></div><i class="frm"></i>${c.rar === 'N' ? '' : '<i class="cnr c1"></i><i class="cnr c2"></i><i class="cnr c3"></i><i class="cnr c4"></i>'}
   <div class="hdr"><span class="no">No. ${no}</span><span class="kd">${kind}</span><span class="seal">${c.rar}</span></div>
-  <div class="plate paint${own_art ? '' : ' nr'}">${PHOTOS.indexOf(c.id) >= 0 ? `<img class="photo" src="cards/card_${no}.jpg" alt="${esc(c.name)}" loading="lazy">` : ''}${own_art ? `<img src="art/card_${String(c.id).padStart(3, '0')}.webp" alt="" loading="lazy" decoding="async">` : `<img src="art/bg_${ac}.webp" alt="" loading="lazy" decoding="async">${artNRSVG(c)}`}<span class="ar">${c.area}</span>${traitOf(c) ? `<span class="tr t-${traitOf(c)}">${TRAIT_JP[traitOf(c)]}</span>` : ''}${c.kw ? `<span class="kw k-${c.kw}">${KW_JP[c.kw]}</span>` : ''}<span class="at">${AK[c.attr] || ''}</span></div>
+  <div class="plate paint${own_art ? '' : ' nr'}">${PHOTOS.indexOf(c.id) >= 0 ? `<img class="photo" src="cards/card_${no}.jpg" alt="${esc(c.name)}" loading="lazy">` : ''}${own_art ? `<img src="art/card_${String(c.id).padStart(3, '0')}.webp${ART_V[c.id] ? '?v=' + ART_V[c.id] : ''}" alt="" loading="lazy" decoding="async">` : `<img src="art/bg_${ac}.webp" alt="" loading="lazy" decoding="async">${artNRSVG(c)}`}<span class="ar">${c.area}</span>${traitOf(c) ? `<span class="tr t-${traitOf(c)}">${TRAIT_JP[traitOf(c)]}</span>` : ''}${c.kw ? `<span class="kw k-${c.kw}">${KW_JP[c.kw]}</span>` : ''}<span class="at">${AK[c.attr] || ''}</span></div>
   <div class="coord"><span>${co[0]}</span><span>── ${c.attr} ──</span><span>${co[1]}</span></div>
   <div class="ttl"><div class="jp" style="font-size:${(Math.min(11.3, 70 / [...c.name].length) * (mini ? .82 : 1)).toFixed(1)}cqw">${esc(c.name)}</div><div class="en">${esc(EN[c.id] || '')}</div></div>
   <div class="orn"><i></i><b></b><i></i></div><div class="dsc">${esc(c.desc)}</div>
