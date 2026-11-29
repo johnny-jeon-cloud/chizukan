@@ -14,6 +14,15 @@ const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").
 const cryptoRand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 function safeEq(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 
+async function verifyToken(t) {
+  try {
+    const env = globalThis.Deno && globalThis.Deno.env; if (!env) return null;
+    const r = await fetch(env.get("SUPABASE_URL") + "/auth/v1/user", { headers: { authorization: "Bearer " + t, apikey: env.get("SUPABASE_ANON_KEY") || "" } });
+    if (!r.ok) return null;
+    const j = await r.json(); return UUID.test((j && j.id) || "") ? j.id : null;
+  } catch { return null; }
+}
+
 function json(obj, status = 200) { return new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CORS } }); }
 const err = (code, msg, status = 200) => json({ ok: false, e: code, m: msg || code }, status);
 
@@ -53,12 +62,43 @@ export async function handle(req, deps) {
       return json({ ok: true, id: row.id, k: secret, s: C.view(S, now), r: {} });
     }
 
+    if (a === "login") {
+      // メール／Google ログイン（Supabase Auth のトークンを検証し、進行状況をログインに結びつける）
+      const tok = String(p.t || "");
+      if (tok.length < 20 || tok.length > 4096) return err("bad_request", "bad token", 400);
+      const uid = await (deps.verify || verifyToken)(tok);
+      if (!uid) return err("login", "ログインを確認できませんでした。もう一度お試しください", 401);
+      const cid = String(body.id || ""), ck = String(body.k || "");
+      const hasCred = UUID.test(cid) && ck.length >= 20 && ck.length <= 64, ckh = hasCred ? await sha256("k|" + ck) : "";
+      const secret = b64url(crypto.getRandomValues(new Uint8Array(24))), sh = await sha256("k|" + secret);
+      const out = await sql.begin(async tx => {
+        let cur = null;
+        if (hasCred) { const [row] = await tx`select id, secret_hash, state, banned, auth_uid from chizukan.players where id = ${cid} for update`; if (row && safeEq(row.secret_hash, ckh) && !row.banned) cur = row; }
+        const [ex] = await tx`select id, pubid, state, banned from chizukan.players where auth_uid = ${uid} for update`;
+        if (ex) {
+          if (ex.banned) return { status: 403, e: "banned", m: "このアカウントは利用できません" };
+          if (cur && cur.id === ex.id) return { ok: true, id: ex.id, k: null, mode: "same", row: ex };
+          if (cur && !p.sw) return { ok: true, need: "switch" };
+          await tx`update chizukan.players set secret_hash = ${sh}, last_seen = now() where id = ${ex.id}`;
+          return { ok: true, id: ex.id, k: secret, mode: "found", row: ex };
+        }
+        if (!cur) return { status: 200, e: "no_account", m: "このログインに結びついた進行状況がありません" };
+        if (cur.auth_uid) return { status: 200, e: "linked_other", m: "この進行状況は別のログインに結びついています" };
+        await tx`update chizukan.players set auth_uid = ${uid}, last_seen = now() where id = ${cur.id}`;
+        return { ok: true, id: cur.id, k: null, mode: "linked", row: cur };
+      });
+      if (!out.ok) return err(out.e, out.m, out.status);
+      if (out.need) return json({ ok: true, need: out.need });
+      const S = C.normState(out.row.state); C.tick(S, now);
+      return json({ ok: true, id: out.id, k: out.k, mode: out.mode, s: Object.assign(C.view(S, now), { ln: true }), r: {} });
+    }
+
     const id = String(body.id || ""), k = String(body.k || "");
     if (!UUID.test(id) || k.length < 20 || k.length > 64) return err("auth", "認証に失敗しました", 401);
     const kh = await sha256("k|" + k);
 
     const out = await sql.begin(async tx => {
-      const [row] = await tx`select id, pubid, secret_hash, state, win_start, win_n, banned from chizukan.players where id = ${id} for update`;
+      const [row] = await tx`select id, pubid, secret_hash, state, win_start, win_n, banned, auth_uid from chizukan.players where id = ${id} for update`;
       if (!row || !safeEq(row.secret_hash, kh)) return { status: 401, e: "auth", m: "認証に失敗しました" };
       if (row.banned) return { status: 403, e: "banned", m: "このアカウントは利用できません" };
       const inWin = now - new Date(row.win_start).getTime() < RATE_WIN_MS, wn = inWin ? row.win_n + 1 : 1;
@@ -139,7 +179,7 @@ export async function handle(req, deps) {
       if (ff) await tx`insert into chizukan.battle_log (player_id, seed, team_a, team_b, plan, res, rounds, pts, rules_ver, forfeit) values (${id}, ${ff.p.seed}, ${ff.p.A}, ${ff.p.B}, ${tx.json([])}, -1, 0, ${ff.pts}, ${E.RULES_VERSION}, true)`;
       if (a === "bfinish") { const h = r.entry; await tx`insert into chizukan.battle_log (player_id, seed, team_a, team_b, plan, res, rounds, pts, rules_ver, mode) values (${id}, ${h.seed}, ${h.A}, ${h.B}, ${tx.json(h.pa)}, ${h.res}, ${h.rounds}, ${h.pts}, ${h.rv}, ${h.mode || "n"})`; delete r.entry; }
       await tx`update chizukan.players set state = ${tx.json(S)}, points = ${S.points}, pname = ${S.name || null}, updated_at = now(), last_seen = now(), win_start = ${inWin ? row.win_start : new Date(now)}, win_n = ${wn} where id = ${id}`;
-      return { status: 200, ok: true, s: Object.assign(C.view(S, now), { pub: row.pubid }), r };
+      return { status: 200, ok: true, s: Object.assign(C.view(S, now), { pub: row.pubid, ln: !!row.auth_uid }), r };
     });
     if (out.ok) return json({ ok: true, s: out.s, r: out.r });
     return err(out.e, out.m, out.status);

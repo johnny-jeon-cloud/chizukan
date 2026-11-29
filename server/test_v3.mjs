@@ -16,7 +16,7 @@ assert(C.CARDS.every(c => ["shield","pierce","rattle","triumph"].includes(c.kw) 
 }
 { // 貫通: 同条件でダメージが増える
   const mk2 = kw => E.battle([card({ atk: 60, kw })], [card({ def: 60, hp: 500 })], fixed, 1, 1, {}).log[0].da;
-  assert(mk2("pierce") > mk2(null)); assert.equal(mk2("pierce") - mk2(null), 15);
+  assert(mk2("pierce") > mk2(null)); assert.equal(mk2("pierce") - mk2(null), 14);  // v1.4: 60×60/(60+21)=44 − 30
 }
 { // 遺言: 撃破されたとき相手に ATK×0.6
   const A = [card({ rar: "SR", kw: "rattle", atk: 50, hp: 5, def: 0 }), card({ hp: 100 })], B = [card({ atk: 90, hp: 200 })];
